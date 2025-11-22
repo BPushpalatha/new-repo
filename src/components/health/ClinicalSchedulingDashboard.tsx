@@ -26,6 +26,7 @@ export default function ClinicalSchedulingDashboard({ appointments }: Props) {
   const [open, setOpen] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
   const [newDate, setNewDate] = useState('')
+  const [localAppointments, setLocalAppointments] = useState<Appointment[]>(appointments || [])
 
   const handleRescheduleClick = (appointment: Appointment) => {
     setSelectedAppointment(appointment)
@@ -41,6 +42,22 @@ export default function ClinicalSchedulingDashboard({ appointments }: Props) {
       variant: 'default',
     })
     setSelectedAppointment(null)
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to cancel this appointment?')) return
+    try {
+      const res = await fetch(`/api/appointments/${id}`, { method: 'DELETE' })
+      if (res.ok) {
+        setLocalAppointments(prev => prev.filter(a => a.id !== id))
+        toast({ title: 'Appointment cancelled', description: 'The appointment was cancelled.', variant: 'default' })
+      } else {
+        const err = await res.json()
+        toast({ title: 'Error', description: err?.error || 'Failed to cancel', variant: 'destructive' })
+      }
+    } catch (e) {
+      toast({ title: 'Network error', description: 'Could not reach server', variant: 'destructive' })
+    }
   }
 
   return (
@@ -63,7 +80,7 @@ export default function ClinicalSchedulingDashboard({ appointments }: Props) {
         </DialogContent>
       </Dialog>
 
-      {(!appointments || appointments.length === 0) ? (
+      {(localAppointments.length === 0) ? (
         <Card className="text-center p-12">
           <Calendar className="w-16 h-16 mx-auto text-blue-500 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">No Appointments Scheduled</h3>
@@ -75,7 +92,7 @@ export default function ClinicalSchedulingDashboard({ appointments }: Props) {
         </Card>
       ) : (
         <div className="grid gap-4">
-          {appointments.map(a => (
+          {localAppointments.map(a => (
             <Card key={a.id}>
               <CardHeader>
                 <CardTitle className="text-sm">{a.memberName} — {a.condition}</CardTitle>
@@ -88,9 +105,14 @@ export default function ClinicalSchedulingDashboard({ appointments }: Props) {
                     <p className="text-sm text-gray-700">Severity: {a.severity}</p>
                   </div>
                   <div>
-                    <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => handleRescheduleClick(a)}>
-                      View / Reschedule
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => handleRescheduleClick(a)}>
+                        View / Reschedule
+                      </Button>
+                      <Button className="bg-red-600 hover:bg-red-700" onClick={() => handleDelete(a.id)}>
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>

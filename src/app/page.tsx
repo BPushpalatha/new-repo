@@ -1,11 +1,12 @@
  'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AuthProvider } from '@/contexts/AuthContext'
 import Header from '@/components/layout/Header'
 import Navigation from '@/components/layout/Navigation'
 import Dashboard from '@/components/health/Dashboard'
+import Specializations from '@/components/appointments/Specializations'
 import FamilyHistoryForm from '@/components/health/FamilyHistoryForm'
 import FamilyTreeVisualization from '@/components/health/FamilyTreeVisualization'
 import RiskAssessmentDashboard from '@/components/health/RiskAssessmentDashboard'
@@ -56,10 +57,31 @@ export default function Home() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('dashboard')
   const [showSplash, setShowSplash] = useState(true)
+  const [selectedSpecialty, setSelectedSpecialty] = useState<string | null>(null)
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([])
   const [dietPlan, setDietPlan] = useState<DayPlan[] | null>(null)
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [riskResult, setRiskResult] = useState<RiskResult | null>(null)
+  const searchParams = useSearchParams()
+
+  useEffect(() => {
+    try {
+      const tab = searchParams?.get('tab')
+      const specialty = searchParams?.get('specialty')
+      if (tab) setActiveTab(tab)
+      if (specialty) setSelectedSpecialty(specialty)
+      // remove query params so reloading doesn't reopen the specialty panel
+      try {
+        const href = typeof window !== 'undefined' ? window.location.pathname : '/'
+        // replace the url without query params
+        router.replace(href)
+      } catch (e) {
+        // ignore
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, [searchParams])
 
   const renderContent = () => {
     switch (activeTab) {
@@ -88,6 +110,8 @@ export default function Home() {
         return <DietPlanDashboard dietPlan={dietPlan} risk={riskResult} familyMembers={familyMembers} />
       case 'appointments':
         return <ClinicalSchedulingDashboard appointments={appointments} />
+      case 'doctor-appointments':
+        return <Specializations initialSpecialty={selectedSpecialty} />
       case 'health-tracking':
         return <HealthTracking />
       default:

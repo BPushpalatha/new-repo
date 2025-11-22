@@ -28,6 +28,7 @@ model User {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
   familyMembers     FamilyMember[]
+  appointments      Appointment[]
 }
 
 model FamilyMember {
@@ -67,4 +68,38 @@ model MedicalDocument {
   uploadDate      String
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
+}
+
+model Specialization {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  description String?
+  doctors   Doctor[]
+}
+
+model Doctor {
+  id               String   @id @default(cuid())
+  name             String
+  specializationId String
+  specialization   Specialization @relation(fields: [specializationId], references: [id], onDelete: Cascade)
+  location         String?
+  phone            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  appointments     Appointment[]
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorId   String
+  doctor     Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  specialty  String
+  date       String
+  time       String
+  notes      String?
+  status     String   @default("requested")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
